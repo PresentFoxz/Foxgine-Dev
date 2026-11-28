@@ -178,6 +178,10 @@ class EXPORT_OT_custom_mesh(bpy.types.Operator, ExportHelper):
         name="Apply Object Transforms", default=False,
         description="Export vertices using world-space coordinates"
     )
+    flip_z: BoolProperty(
+        name="Flip Z Axis", default=True,
+        description="Checked = flipped Z (current). Uncheck to export with the original Z axis"
+    )
     export_animation: BoolProperty(name="Export Animation Keyframes", default=False)
     export_all_animations: BoolProperty(
         name="Export All Animations", default=True,
@@ -188,6 +192,7 @@ class EXPORT_OT_custom_mesh(bpy.types.Operator, ExportHelper):
         layout = self.layout
         layout.prop(self, "selected_only")
         layout.prop(self, "apply_transforms")
+        layout.prop(self, "flip_z")
         layout.separator()
         layout.prop(self, "export_animation")
 
@@ -300,7 +305,7 @@ class EXPORT_OT_custom_mesh(bpy.types.Operator, ExportHelper):
 
                 for vert in mesh.vertices:
                     co = evaluated.matrix_world @ vert.co if self.apply_transforms else vert.co
-                    vertices.append((co.x, co.z, -co.y))
+                    vertices.append((co.x, co.z, co.y if self.flip_z else -co.y))
 
                 colors = mesh.color_attributes.get(COLOR_NAME)
                 valid_colors = bool(colors and colors.domain == 'CORNER' and colors.data_type in {'FLOAT_COLOR', 'BYTE_COLOR'})
@@ -322,6 +327,7 @@ class EXPORT_OT_custom_mesh(bpy.types.Operator, ExportHelper):
                         cull = int(bool(cull_attr.data[tri.polygon_index].value))
 
                     i, j, k = (offset + idx for idx in tri.vertices)
+                    if self.flip_z: j, k = k, j  # swap winding to stay correct after the Z flip
                     faces.append((i, j, k, r, g, b, a, cull))
             finally:
                 evaluated.to_mesh_clear()

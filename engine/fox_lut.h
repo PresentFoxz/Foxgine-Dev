@@ -4,9 +4,9 @@
 #define LUT_SHIFT      16
 #define LUT_SCALE      (1 << LUT_SHIFT)
 
-#define LUT_PRECISION  32
-#define LUT_SIZE       1028
-static const uint32_t div_lut[LUT_SIZE] = {
+#define DIV_LUT_PRECISION  32
+#define DIV_LUT_SIZE       1028
+static const uint32_t div_lut[DIV_LUT_SIZE] = {
     0, 65536, 32768, 21845, 16384, 13107, 10922, 9362, 8192, 7281, 6553, 5957, 5461, 5041, 4681, 4369, 4096, 3855, 3640, 3449, 
     3276, 3120, 2978, 2849, 2730, 2621, 2520, 2427, 2340, 2259, 2184, 2114, 2048, 1985, 1927, 1872, 1820, 1771, 1724, 1680, 
     1638, 1598, 1560, 1524, 1489, 1456, 1424, 1394, 1365, 1337, 1310, 1285, 1260, 1236, 1213, 1191, 1170, 1149, 1129, 1110, 
@@ -61,7 +61,6 @@ static const uint32_t div_lut[LUT_SIZE] = {
     64, 64, 64, 64, 64, 63, 63, 63, 
 };
 
-
 static inline float div_lut_check(int value) {
     if (value == 0) return 0.0f;
 
@@ -74,7 +73,7 @@ static inline float div_lut_check(int value) {
 
     int shift = 0;
 
-    while (value >= LUT_SIZE) {
+    while (value >= DIV_LUT_SIZE) {
         value >>= 1;
         shift++;
     }

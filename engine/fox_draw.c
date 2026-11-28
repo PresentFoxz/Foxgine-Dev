@@ -125,11 +125,10 @@ static inline void draw_strip(int x1, int x2, int y, Pixel_t col) {
 
 static inline void draw_strip_z(int xLeft, int xRight, int y, Pixel_t col, Vec2i v0, float z0, float dzdx, float dzdy) {
     float z = z0 + (xLeft-v0.x)*dzdx + (y-v0.y)*dzdy;
+    int index = y * SCREEN_W + xLeft;
 
-    int index = y*SCREEN_W + xLeft;
     Pixel_t *dst = &mainBuffer[index];
     float *zDst = &zBuffer[index];
-
     for (int x = xLeft; x <= xRight; x++) {
         if (z < *zDst) {
             *zDst = z;
@@ -173,29 +172,15 @@ void draw_tri_z(TriRend_t tri, float z1, float z2, float z3, Pixel_t col) {
     Vec2i v2 = tri.p2;
 
     Vec2i temp;
-    float tz;
-
-    if (v1.y < v0.y) {
-        temp=v0; v0=v1; v1=temp;
-        tz=z1; z1=z2; z2=tz;
-    }
-    if (v2.y < v0.y) {
-        temp=v0; v0=v2; v2=temp;
-        tz=z1; z1=z3; z3=tz;
-    }
-    if (v2.y < v1.y) {
-        temp=v1; v1=v2; v2=temp;
-        tz=z2; z2=z3; z3=tz;
-    }
+    if (v1.y < v0.y) { temp=v0; v0=v1; v1=temp; }
+    if (v2.y < v0.y) { temp=v0; v0=v2; v2=temp; }
+    if (v2.y < v1.y) { temp=v1; v1=v2; v2=temp; }
 
     int dy01 = v1.y - v0.y;
     int dy12 = v2.y - v1.y;
     int dy02 = v2.y - v0.y;
 
     if (dy02 == 0) return;
-
-    float dzdx, dzdy;
-    if (!barycentricZ(v0, v1, v2, z1, z2, z3, &dzdx, &dzdy)) return;
 
     float dx02 = (float)(v2.x-v0.x) * div_lut_check(dy02);
     float dx01 = 0;
@@ -213,9 +198,7 @@ void draw_tri_z(TriRend_t tri, float z1, float z2, float z3, Pixel_t col) {
             xA += dx02;
             xB += dx01;
             continue;
-        }
-
-        if (y < 0 || y >= SCREEN_H) {
+        } if (y < 0 || y >= SCREEN_H) {
             xA += dx02;
             xB += dx01;
             continue;
@@ -226,10 +209,7 @@ void draw_tri_z(TriRend_t tri, float z1, float z2, float z3, Pixel_t col) {
 
         if (xLeft < 0) xLeft = 0;
         if (xRight >= SCREEN_W) xRight = SCREEN_W-1;
-
-        if (xLeft <= xRight) {
-            draw_strip_z(xLeft, xRight, y, col, v0, z1, dzdx, dzdy);
-        }
+        if (xLeft <= xRight) draw_strip_z(xLeft, xRight, y, col, v0, z1, dzdx, dzdy);
 
         xA += dx02;
         xB += dx01;
@@ -241,9 +221,7 @@ void draw_tri_z(TriRend_t tri, float z1, float z2, float z3, Pixel_t col) {
             xA += dx02;
             xB += dx12;
             continue;
-        }
-
-        if (y < 0 || y >= SCREEN_H) {
+        } if (y < 0 || y >= SCREEN_H) {
             xA += dx02;
             xB += dx12;
             continue;
@@ -254,10 +232,7 @@ void draw_tri_z(TriRend_t tri, float z1, float z2, float z3, Pixel_t col) {
 
         if (xLeft < 0) xLeft = 0;
         if (xRight >= SCREEN_W) xRight = SCREEN_W-1;
-
-        if (xLeft <= xRight) {
-            draw_strip_z(xLeft, xRight, y, col, v0, z1, dzdx, dzdy);
-        }
+        if (xLeft <= xRight) draw_strip_z(xLeft, xRight, y, col, v0, z1, dzdx, dzdy);
 
         xA += dx02;
         xB += dx12;
@@ -297,9 +272,7 @@ void draw_tri(TriRend_t tri, Pixel_t col) {
             xB += dx01;
 
             continue;
-        }
-
-        if (y < 0 || y >= SCREEN_H) {
+        } if (y < 0 || y >= SCREEN_H) {
             xA += dx02;
             xB += dx01;
             continue;
@@ -310,7 +283,6 @@ void draw_tri(TriRend_t tri, Pixel_t col) {
 
         if (xLeft < 0) xLeft = 0;
         if (xRight >= SCREEN_W) xRight = SCREEN_W - 1;
-
         if (xLeft <= xRight) draw_strip(xLeft, xRight, y, col);
 
         xA += dx02;
@@ -324,9 +296,7 @@ void draw_tri(TriRend_t tri, Pixel_t col) {
             xB += dx12;
             
             continue;
-        }
-
-        if (y < 0 || y >= SCREEN_H) {
+        } if (y < 0 || y >= SCREEN_H) {
             xA += dx02;
             xB += dx12;
             continue;
@@ -337,7 +307,6 @@ void draw_tri(TriRend_t tri, Pixel_t col) {
 
         if (xLeft < 0) xLeft = 0;
         if (xRight >= SCREEN_W) xRight = SCREEN_W - 1;
-
         if (xLeft <= xRight) draw_strip(xLeft, xRight, y, col);
 
         xA += dx02;

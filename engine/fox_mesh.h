@@ -64,14 +64,6 @@ typedef struct {
     int animations;
 } MeshAnimations;
 
-typedef struct{
-    uint32_t magic;
-    uint16_t version;
-    uint16_t reserved;
-    uint32_t vertCount;
-    uint32_t triCount;
-} MeshHeader;
-
 typedef struct {
     Triangle_t *tris;
     int triCount;

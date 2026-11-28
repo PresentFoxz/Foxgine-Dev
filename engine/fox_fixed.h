@@ -12,7 +12,7 @@ static inline int32_t fixed_div_lut(int32_t a, int32_t b, int frac_bits) {
     uint64_t magnitude = (b < 0) ? (uint64_t)(-(int64_t)b) : (uint64_t)b;
     unsigned int shift = 0;
 
-    while (magnitude >= LUT_SIZE) {
+    while (magnitude >= DIV_LUT_SIZE) {
         magnitude >>= 1;
         shift++;
     }

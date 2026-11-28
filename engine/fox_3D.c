@@ -7,8 +7,8 @@ Vec2i vert_to_screen(Vec3f v, float focal, float nearPlane) {
     float z = v.z;
     if (z < nearPlane + EPSILON) z = nearPlane + EPSILON;
 
-    int index = (int)(z * LUT_PRECISION);
-    float invZ = div_lut_check(index) * LUT_PRECISION;
+    int index = (int)(z * DIV_LUT_PRECISION);
+    float invZ = div_lut_check(index) * DIV_LUT_PRECISION;
 
     float x = (v.x * focal) * invZ;
     float y = (v.y * focal) * invZ;
