@@ -10,7 +10,10 @@ void add_objCount(int size);
 void reset_triCount();
 void reset_objCount();
 
-bool check_renderable(Mesh *mesh, Camera_t cam, Vec3f addBoundPos);
+bool check_renderable(const Mesh *mesh, const Camera_t *cam, Vec3f addBoundPos);
+void camera_update_frustum(Camera_t *cam, float aspect_ratio);
+void camera_build_view_frustum(const Camera_t *cam, float aspect, Plane out[6]);
+
 void add_mesh_scene(Mesh model, Vec3f pos, Camera_t cam, bool vertUse);
 void add_obj_scene(Vec3f pos, float distMod, Camera_t cam, int idx, MODEL_SCENE type);
 void add_mesh_obj(Mesh model, Vec3f pos, Vec3f rot, Vec3f size, Camera_t cam, bool vertUse);

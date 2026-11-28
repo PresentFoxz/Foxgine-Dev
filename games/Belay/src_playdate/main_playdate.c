@@ -35,6 +35,7 @@ const int MAIN_SCREEN_W = 400;
 const int MAIN_SCREEN_H = 240;
 const int SCREEN_W = (MAIN_SCREEN_W / 2);
 const int SCREEN_H = (MAIN_SCREEN_H / 2);
+const float ASPECT_RATIO = MAIN_SCREEN_W / MAIN_SCREEN_H;
 
 float *zBuffer = NULL;
 
@@ -65,7 +66,8 @@ static int init() {
 
     cam = (Camera_t){
         .pos = (Vec3f){0.0f, 0.0f, -2.0f}, .rot = (Vec3f){0.0f, 0.0f, 0.0f},
-        .fov = DEG2RAD(90.0f), .nearPlane = 0.001f, .farPlane = 1000.0f
+        .fov = DEG2RAD(90.0f), .nearPlane = 0.001f, .farPlane = 1000.0f,
+        .aspect = ASPECT_RATIO
     };
 
     player = (Entity_t){
@@ -136,9 +138,10 @@ static void run_game() {
         cam.rot = (Vec3f){DEG2RAD(25.0f), 0.0f, 0.0f};
 
         computeCamData(&cam);
+        camera_update_frustum(&cam, ASPECT_RATIO);
 
         computeMatrixModel(&map, (Vec3f){0, 0, 0}, (Vec3f){1.0f, 1.0f, 1.0f});
-        if (check_renderable(&map, cam, (Vec3f){0, 0, 0})) { add_mesh_scene(map, (Vec3f){0, 0, 0}, cam, true); }
+        if (check_renderable(&map, &cam, (Vec3f){0, 0, 0})) { add_mesh_scene(map, (Vec3f){0, 0, 0}, cam, true); }
 
         draw_tris(cam, objList, entList, player, animSprites, animModels, modelObjects);
         scale_buffer();
@@ -161,7 +164,7 @@ static void run_game() {
         if (obj.isAnimated) { model = animModels[obj.modelID].ModelAnimations[obj.currentAnim][obj.frameIDX].ModelFrame; }
         else { model = modelObjects[obj.modelID]; }
 
-        if (check_renderable(&model, cam, obj.pos)) { add_obj_scene(obj.pos, obj.distMod, cam, 0, OBJECT); }
+        if (check_renderable(&model, &cam, obj.pos)) { add_obj_scene(obj.pos, obj.distMod, cam, 0, OBJECT); }
     }
 
     for (int i=0; i < entMax; i++) {
@@ -174,29 +177,23 @@ static void run_game() {
         if (obj.isAnimated) { model = animModels[obj.modelID].ModelAnimations[obj.currentAnim][obj.frameIDX].ModelFrame; }
         else { model = modelObjects[obj.modelID]; }
 
-        if (check_renderable(&model, cam, obj.pos)) { add_obj_scene(obj.pos, obj.distMod, cam, 0, ENTITY); }
+        if (check_renderable(&model, &cam, obj.pos)) { add_obj_scene(obj.pos, obj.distMod, cam, 0, ENTITY); }
     }
-    
+
     rotate_camera(&cam);
 
     move_player(&player, cam, deltaTime);
     runAnimation(&player, animModels[player.object.modelID], deltaTime);
 
-    Vec3f newCamPos = player.object.pos; newCamPos.y += 2;
+    Vec3f newCamPos = player.object.pos;  newCamPos.y += 2;
     move_cam_to(&cam, newCamPos);
     // move_camera(&cam, deltaTime);
-    computeCamData(&cam);
 
     computeMatrixModel(&map, (Vec3f){0, 0, 0}, (Vec3f){1.0f, 1.0f, 1.0f});
-    if (check_renderable(&map, cam, (Vec3f){0, 0, 0})) { add_mesh_scene(map, (Vec3f){0, 0, 0}, cam, true); }
+    if (check_renderable(&map, &cam, (Vec3f){0, 0, 0})) { add_mesh_scene(map, (Vec3f){0, 0, 0}, cam, true); }
 
-    // Objects_t obj = player.object;
-    // Mesh model;
-
-    // if (obj.isAnimated) { model = animModels[obj.modelID].ModelAnimations[obj.currentAnim][obj.frameIDX].ModelFrame; }
-    // else { model = modelObjects[obj.modelID]; }
-
-    // if (check_renderable(&model, cam, obj.pos)) { add_obj_scene(obj.pos, obj.distMod, cam, 0, PLAYER); }
+    computeCamData(&cam);
+    camera_update_frustum(&cam, ASPECT_RATIO);
 
     draw_tris(cam, objList, entList, player, animSprites, animModels, modelObjects);
 }

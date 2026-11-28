@@ -30,7 +30,7 @@ Vec3f computeNormal(Vec3f tri[3]) {
 }
 
 void computeMeshBounds(Mesh *mesh) {
-    MeshBounds bounds = {
+    AABB bounds = {
         .min = { FLT_MAX, FLT_MAX, FLT_MAX },
         .max = { -FLT_MAX, -FLT_MAX, -FLT_MAX }
     };

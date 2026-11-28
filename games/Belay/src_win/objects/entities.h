@@ -74,10 +74,10 @@ static inline void runCollision(Entity_t *ent, float dt) {
         for (int z = 0; z < 2; z++) {
             Vec3f originalPos = newPos;
             if (z) {
-                newPos.y += movement.y;
-            } else {
                 newPos.x += movement.x;
                 newPos.z += movement.z;
+            } else {
+                newPos.y += movement.y;
             }
 
             if (!hasCollidableTriangleBelow(newPos, ent->height)) {

@@ -27,11 +27,6 @@ typedef struct {
 } TriMesh;
 
 typedef struct {
-    Vec3f min;
-    Vec3f max;
-} MeshBounds;
-
-typedef struct {
     int a, b, c;
     Pixel_t color;
     Vec3f normal;
@@ -49,7 +44,7 @@ typedef struct {
     Mat3x3 matrix;
     bool rotated;
 
-    MeshBounds bounds;
+    AABB bounds;
     Vec3f aabb[8];
 } Mesh;
 

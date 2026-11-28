@@ -42,76 +42,6 @@ void alloc_mesh() {
     triDistAmt = 0;
 }
 
-#define EPSILON 1
-bool check_renderable(Mesh *mesh, Camera_t cam, Vec3f addBoundPos) {
-    if (!mesh) return false;
-    if (mesh->vertCount <= 0 || mesh->triCount <= 0) return false;
-
-    MeshBounds bounds = {
-        .min = {
-            mesh->bounds.min.x + addBoundPos.x,
-            mesh->bounds.min.y + addBoundPos.y,
-            mesh->bounds.min.z + addBoundPos.z
-        },
-
-        .max = {
-            mesh->bounds.max.x + addBoundPos.x,
-            mesh->bounds.max.y + addBoundPos.y,
-            mesh->bounds.max.z + addBoundPos.z
-        }
-    };
-
-    Vec3f closest = cam.pos;
-    if (closest.x < bounds.min.x) closest.x = bounds.min.x;
-    if (closest.y < bounds.min.y) closest.y = bounds.min.y;
-    if (closest.z < bounds.min.z) closest.z = bounds.min.z;
-
-    if (closest.x > bounds.max.x) closest.x = bounds.max.x;
-    if (closest.y > bounds.max.y) closest.y = bounds.max.y;
-    if (closest.z > bounds.max.z) closest.z = bounds.max.z;
-
-    if (closest.x == cam.pos.x && closest.y == cam.pos.y && closest.z == cam.pos.z) { return true; }
-
-    Vec3f relative = { closest.x - cam.pos.x, closest.y - cam.pos.y, closest.z - cam.pos.z };
-    float distSq = relative.x * relative.x + relative.y * relative.y + relative.z * relative.z;
-    if (cam.farPlane && distSq > cam.renderRadiusSq) { return false; }
-
-    rotateVertexInPlace(&closest, cam.pos, &cam.matrix);
-    if (closest.z > cam.nearPlane && closest.z <= cam.farPlane) { return true; }
-
-    for (int i = 0; i < 8; i++) {
-        Vec3f v = mesh->aabb[i];
-
-        v.x += addBoundPos.x;
-        v.y += addBoundPos.y;
-        v.z += addBoundPos.z;
-
-        rotateVertexInPlace(&v, cam.pos, &cam.matrix);
-        if (v.z > cam.nearPlane && v.z <= cam.farPlane) { return true; }
-    }
-
-    return false;
-}
-
-void draw_bounds(Camera_t cam, Mesh *mesh, Vec3f addBoundPos) {
-    if (!mesh) return;
-
-    for (int i = 0; i < 8; i++) {
-        Vec3f v = mesh->aabb[i];
-
-        v.x += addBoundPos.x;
-        v.y += addBoundPos.y;
-        v.z += addBoundPos.z;
-
-        rotateVertexInPlace(&v, cam.pos, &cam.matrix);
-        Vec2i p = vert_to_screen(v, cam.focal, cam.nearPlane);
-
-        if (p.x < 0 || p.x >= SCREEN_W || p.y < 0 || p.y >= SCREEN_H) continue;
-        
-        draw_rect(p.x - 2, p.y - 2, 4, 4, color_to_pixel((Color_t){255, 0, 0, 255}));
-    }
-}
-
 static void quickSortIndices(ObjectOrdering *triSort, int left, int right) {
     if (left >= right) return;
 
@@ -136,30 +66,30 @@ static void quickSortIndices(ObjectOrdering *triSort, int left, int right) {
     if (i < right) quickSortIndices(triSort, i, right);
 }
 
-void renderTriangle(Triangle_t tri3D, Camera_t cam) {
-    Triangle_t clipped[2] = {0};
-    bool OOB = false;
-
-    Vec2i triSpace[3];
+void renderTriangle(Triangle_t tri3D, const Camera_t *cam) {
     Pixel_t col = tri3D.color;
-    Vec3f triangle[3] = {(Vec3f){tri3D.p0.x, tri3D.p0.y, tri3D.p0.z}, (Vec3f){tri3D.p1.x, tri3D.p1.y, tri3D.p1.z}, (Vec3f){tri3D.p2.x, tri3D.p2.y, tri3D.p2.z}};
+    Vec3f triangle[3] = { tri3D.p0, tri3D.p1, tri3D.p2 };
 
-    int output = TriangleClipping(triangle, &clipped[0], &clipped[1], cam.nearPlane, cam.farPlane);
-    if (!output) return;
+    Triangle_t clipped[MAX_CLIP_TRIS];
+    int count = TriangleClipping(triangle, cam->viewPlanes, 6, clipped);
+    if (!count) return;
 
-    Vec3f tmp[3];
-    for (int c = 0; c < output; c++) {
-        tmp[0] = clipped[c].p0; tmp[1] = clipped[c].p1; tmp[2] = clipped[c].p2;
+    for (int c = 0; c < count; c++) {
+        Vec3f tmp[3] = { clipped[c].p0, clipped[c].p1, clipped[c].p2 };
+        Vec2i triSpace[3];
+        bool OOB = false;
+
         for (int z = 0; z < 3; z++) {
-            triSpace[z] = vert_to_screen(tmp[z], cam.focal, cam.nearPlane);
+            triSpace[z] = vert_to_screen(tmp[z], cam->focal, cam->nearPlane);
             if (triSpace[z].x == -999 && triSpace[z].y == -999) {
                 OOB = true;
                 break;
             }
-        } if (OOB) continue;
-        
-        // draw_tri((TriRend_t){ .p0 = triSpace[0], .p1 = triSpace[1], .p2 = triSpace[2] }, col);
-        draw_tri_z((TriRend_t){ .p0 = triSpace[0], .p1 = triSpace[1], .p2 = triSpace[2] }, clipped[c].p0.z, clipped[c].p1.z, clipped[c].p2.z, col);
+        }
+        if (OOB) continue;
+
+        draw_tri_z((TriRend_t){ .p0 = triSpace[0], .p1 = triSpace[1], .p2 = triSpace[2] },
+                   tmp[0].z, tmp[1].z, tmp[2].z, col);
     }
 }
 
@@ -310,16 +240,10 @@ void add_mesh_obj(Mesh model, Vec3f pos, Vec3f rot, Vec3f size, Camera_t cam, bo
     }
 
     // if (newDistAmt > 1) quickSortIndices(newDist, 0, newDistAmt - 1);
-    for (int t=0; t < newDistAmt; t++) { renderTriangle(newMesh.tris[newDist[t].idx], cam); }
+    for (int t=0; t < newDistAmt; t++) { renderTriangle(newMesh.tris[newDist[t].idx], &cam); }
 
     fox_free(newMesh.tris);
     fox_free(newDist);
-}
-
-void computeCamData(Camera_t *cam) {
-    computeCamMatrix(&cam->matrix, -cam->rot.x, -cam->rot.y, -cam->rot.z);
-    cam->focal = div_lut_check(tanf(cam->fov * 0.5f));
-    cam->renderRadiusSq = cam->farPlane ? (cam->farPlane * cam->farPlane) : 0.0f;
 }
 
 void draw_tris(Camera_t cam, Objects_t *objects, Entity_t *entities, Entity_t player, SpriteAnimList_t *AnimSprites, MeshAnimations *allAnims, Mesh *models) {
@@ -328,7 +252,7 @@ void draw_tris(Camera_t cam, Objects_t *objects, Entity_t *entities, Entity_t pl
     // if (triDistAmt > 1) quickSortIndices(triDist, 0, triDistAmt - 1);
     for (int t=0; t < triDistAmt; t++) {
         if (triDist[t].obj == O_Triangle) {
-            renderTriangle(fullMesh.tris[triDist[t].idx], cam);
+            renderTriangle(fullMesh.tris[triDist[t].idx], &cam);
         } else if (triDist[t].obj == O_Object) {
             int index = triDist[t].idx;
 
@@ -359,4 +283,99 @@ void draw_tris(Camera_t cam, Objects_t *objects, Entity_t *entities, Entity_t pl
 
     fullMesh.triCount = 0;
     triDistAmt = 0;
+}
+
+void computeCamData(Camera_t *cam) {
+    computeCamMatrix(&cam->matrix, -cam->rot.x, -cam->rot.y, -cam->rot.z);
+    cam->focal = div_lut_check(tanf(cam->fov * 0.5f));
+    cam->renderRadiusSq = cam->farPlane ? (cam->farPlane * cam->farPlane) : 0.0f;
+    camera_build_view_frustum(cam, cam->aspect, cam->viewPlanes);
+}
+
+void camera_update_frustum(Camera_t *cam, float aspect_ratio) {
+    Vec3f right   = vec3f_normalize((Vec3f){ cam->matrix.x[0][0], cam->matrix.x[1][0], cam->matrix.x[2][0] });
+    Vec3f up      = vec3f_normalize((Vec3f){ cam->matrix.x[0][1], cam->matrix.x[1][1], cam->matrix.x[2][1] });
+    Vec3f forward = vec3f_normalize((Vec3f){ cam->matrix.x[0][2], cam->matrix.x[1][2], cam->matrix.x[2][2] });
+
+    float tan_v = tanf(cam->fov * 0.5f);
+    float tan_h = tan_v * aspect_ratio;
+    
+    Vec3f near_pt = vec3f_add(cam->pos, vec3f_scale(forward, cam->nearPlane));
+    cam->frustum.planes[0] = plane_from_point_normal(near_pt, forward);
+
+    Vec3f far_pt = vec3f_add(cam->pos, vec3f_scale(forward, cam->farPlane));
+    cam->frustum.planes[1] = plane_from_point_normal(far_pt, vec3f_scale(forward, -1.0f));
+    
+    Vec3f right_n  = vec3f_normalize(vec3f_sub(vec3f_scale(forward, tan_h), right));
+    Vec3f left_n   = vec3f_normalize(vec3f_add(vec3f_scale(forward, tan_h), right));
+    Vec3f top_n    = vec3f_normalize(vec3f_sub(vec3f_scale(forward, tan_v), up));
+    Vec3f bottom_n = vec3f_normalize(vec3f_add(vec3f_scale(forward, tan_v), up));
+
+    cam->frustum.planes[2] = plane_from_point_normal(cam->pos, right_n);
+    cam->frustum.planes[3] = plane_from_point_normal(cam->pos, left_n);
+    cam->frustum.planes[4] = plane_from_point_normal(cam->pos, top_n);
+    cam->frustum.planes[5] = plane_from_point_normal(cam->pos, bottom_n);
+}
+
+void camera_build_view_frustum(const Camera_t *cam, float aspect, Plane out[6]) {
+    float tan_v = tanf(cam->fov * 0.5f);
+    float tan_h = tan_v * aspect;
+    Vec3f origin = { 0.0f, 0.0f, 0.0f };
+    
+    out[0] = plane_from_point_normal((Vec3f){ 0.0f, 0.0f, cam->nearPlane }, (Vec3f){ 0.0f, 0.0f,  1.0f });
+    out[1] = plane_from_point_normal((Vec3f){ 0.0f, 0.0f, cam->farPlane  }, (Vec3f){ 0.0f, 0.0f, -1.0f });
+    
+    out[2] = plane_from_point_normal(origin, vec3f_normalize((Vec3f){ -tan_h, 0.0f, 1.0f }));
+    out[3] = plane_from_point_normal(origin, vec3f_normalize((Vec3f){  tan_h, 0.0f, 1.0f }));
+    out[4] = plane_from_point_normal(origin, vec3f_normalize((Vec3f){ 0.0f, -tan_v, 1.0f }));
+    out[5] = plane_from_point_normal(origin, vec3f_normalize((Vec3f){ 0.0f,  tan_v, 1.0f }));
+}
+
+bool check_renderable(const Mesh *mesh, const Camera_t *cam, Vec3f addBoundPos) {
+    if (!mesh) return false;
+    if (mesh->vertCount <= 0 || mesh->triCount <= 0) return false;
+    
+    Vec3f center = {
+        ((mesh->bounds.min.x + mesh->bounds.max.x) * 0.5f) + addBoundPos.x,
+        ((mesh->bounds.min.y + mesh->bounds.max.y) * 0.5f) + addBoundPos.y,
+        ((mesh->bounds.min.z + mesh->bounds.max.z) * 0.5f) + addBoundPos.z
+    };
+    
+    float dx = center.x - cam->pos.x;
+    float dy = center.y - cam->pos.y;
+    float dz = center.z - cam->pos.z;
+    
+    Vec3f extents = {
+        (mesh->bounds.max.x - mesh->bounds.min.x) * 0.5f,
+        (mesh->bounds.max.y - mesh->bounds.min.y) * 0.5f,
+        (mesh->bounds.max.z - mesh->bounds.min.z) * 0.5f
+    };
+    
+    for (int i = 0; i < 6; i++) {
+        const Plane *p = &cam->frustum.planes[i];
+
+        float r = extents.x * fabsf(p->normal.x) + extents.y * fabsf(p->normal.y) + extents.z * fabsf(p->normal.z);
+        float d = vec3f_dot(p->normal, center) + p->distance;
+
+        if (d < -r) return false;
+    } return true;
+}
+
+void draw_bounds(Camera_t cam, Mesh *mesh, Vec3f addBoundPos) {
+    if (!mesh) return;
+
+    for (int i = 0; i < 8; i++) {
+        Vec3f v = mesh->aabb[i];
+
+        v.x += addBoundPos.x;
+        v.y += addBoundPos.y;
+        v.z += addBoundPos.z;
+
+        rotateVertexInPlace(&v, cam.pos, &cam.matrix);
+        Vec2i p = vert_to_screen(v, cam.focal, cam.nearPlane);
+
+        if (p.x < 0 || p.x >= SCREEN_W || p.y < 0 || p.y >= SCREEN_H) continue;
+        
+        draw_rect(p.x - 2, p.y - 2, 4, 4, color_to_pixel((Color_t){255, 0, 0, 255}));
+    }
 }

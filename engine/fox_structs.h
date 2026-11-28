@@ -3,6 +3,7 @@
 
 #include <stdint.h>
 #include <stdbool.h> 
+#include <math.h>
 
 typedef struct { uint8_t r, g, b, a; } Color_t;
 
@@ -19,9 +20,22 @@ typedef struct { float x[4][4]; } Mat4x4;
 typedef struct { int32_t x[3][3]; } Mat3x3_i;
 typedef struct { int32_t x[3][3]; } Mat4x4_i;
 
-typedef struct { Vec4 row; } Plane4;
 typedef struct { Vec3f min, max; } MinMax3;
 typedef struct { Vec2f min, max; } MinMax2;
+
+typedef struct {
+    Vec3f normal;
+    float distance;
+} Plane;
+
+typedef struct {
+    Plane planes[6];
+} Frustum;
+
+typedef struct {
+    Vec3f min;
+    Vec3f max;
+} AABB;
 
 typedef struct {
     Vec3f pos;
@@ -72,15 +86,16 @@ typedef struct {
 typedef struct {
     Vec3f pos;
     Vec3f rot;
+    int prevCrank;
 
     float fov, nearPlane, farPlane;
     float renderRadiusSq;
     float focal;
     Mat3x3 matrix;
 
-    int prevCrank;
-    Plane4 planesW[6];
-    Plane4 planesL[6];
+    float aspect;
+    Frustum frustum;
+    Plane viewPlanes[6];
 } Camera_t;
 
 typedef struct {
@@ -124,5 +139,31 @@ typedef struct {
     float radius;
     float height;
 } Entity_t;
+
+static inline Vec3f vec3f_add(Vec3f a, Vec3f b) { return (Vec3f){ a.x + b.x, a.y + b.y, a.z + b.z }; }
+static inline Vec3f vec3f_sub(Vec3f a, Vec3f b) { return (Vec3f){ a.x - b.x, a.y - b.y, a.z - b.z }; }
+static inline Vec3f vec3f_scale(Vec3f v, float s) { return (Vec3f){ v.x * s, v.y * s, v.z * s }; }
+static inline float vec3f_dot(Vec3f a, Vec3f b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+static inline Vec3f vec3f_cross(Vec3f a, Vec3f b) {
+    return (Vec3f){
+        a.y * b.z - a.z * b.y,
+        a.z * b.x - a.x * b.z,
+        a.x * b.y - a.y * b.x
+    };
+}
+static inline Vec3f vec3f_normalize(Vec3f v) {
+    float len = sqrtf(v.x * v.x + v.y * v.y + v.z * v.z);
+    if (len > 0.0f) {
+        float inv = 1.0f / len;
+        return (Vec3f){ v.x * inv, v.y * inv, v.z * inv };
+    }
+    return (Vec3f){ 0.0f, 0.0f, 0.0f };
+}
+static inline Plane plane_from_point_normal(Vec3f pt, Vec3f normal) {
+    return (Plane){
+        .normal = normal,
+        .distance = -vec3f_dot(normal, pt)
+    };
+}
 
 #endif

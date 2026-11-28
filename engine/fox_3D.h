@@ -7,7 +7,10 @@
 #include "fox_library.h"
 #include "fox_mesh.h"
 
-int TriangleClipping(Vec3f verts[3], Triangle_t* outTri1, Triangle_t* outTri2, float nearPlane, float farPlane);
+#define MAX_CLIP_VERTS 9
+#define MAX_CLIP_TRIS  7
+
+int TriangleClipping(const Vec3f verts[3], const Plane *planes, int planeCount, Triangle_t out[MAX_CLIP_TRIS]);
 Vec2i vert_to_screen(Vec3f v, float focal, float nearPlane);
 void rotateVertex(Vec3f v, Mat3x3 *m, Vec3f* out);
 void rotateVertexInPlace(Vec3f* v, Vec3f camPos, Mat3x3* m);
