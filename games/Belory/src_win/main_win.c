@@ -170,7 +170,7 @@ static void run_game() {
         );
     }
 
-    draw_tris(cam, objList, entList, player, animModels);
+    draw_scene(cam, objList, entList, player, animModels);
 
     lastChunk = currChunk;
 }

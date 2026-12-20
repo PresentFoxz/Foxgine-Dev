@@ -152,7 +152,7 @@ static int update(void* userdata) {
         add_obj_scene(player.object.pos, player.object.distMod, cam, 0, PLAYER);
     }
 
-    draw_tris(cam, objList, entList, player, animModels);
+    draw_scene(cam, objList, entList, player, animModels);
     draw_to_playdate();
 
     pd->graphics->fillRect(0, 0, 20, 20, kColorWhite);

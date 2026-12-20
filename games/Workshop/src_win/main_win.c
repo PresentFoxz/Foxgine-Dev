@@ -105,7 +105,7 @@ static void run_game() {
         add_obj_scene(player.object.pos, player.object.distMod, cam, 0, PLAYER);
     }
 
-    draw_tris(cam, objList, entList, player, animModels);
+    draw_scene(cam, objList, entList, player, animModels);
 
     // draw_bounds(cam, &map, objList[0].pos);
     // draw_bounds(cam, &animModels[objList[0].modelID].ModelAnimations[objList[0].currentAnim][objList[0].currentFrame].ModelFrame, objList[0].pos);

@@ -247,7 +247,7 @@ void load_modelAnimation(MeshAnimations *animatedModel, char *filename) {
             continue;
         }
 
-        char modelFile[256];
+        char modelFile[257];
         int heldFrameCount;
         if (sscanf(line, "Frame %256s %d", modelFile, &heldFrameCount) == 2) {
             if (animIndex < 0 || animIndex >= animCount || currFrame >= animatedModel->frameCounts[animIndex]) continue;

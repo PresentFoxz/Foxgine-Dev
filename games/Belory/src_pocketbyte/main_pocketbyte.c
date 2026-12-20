@@ -161,7 +161,7 @@ static void run_game() {
     }
 
     // add_obj_scene(objList[0].pos, objList[0].distMod, cam, 0);
-    draw_tris(cam, objList, animModels);
+    draw_scene(cam, objList, animModels);
 
     lastChunk = currChunk;
 }

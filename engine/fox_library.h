@@ -83,20 +83,47 @@ static int fox_fgets(char *out, int maxLen, FILE *file) {
 
 #include "swadge.h"
 
-typedef FILE FileType;
+typedef struct {
+    uint8_t* data;
+    size_t   size;
+    size_t   pos;
+} FileType;
 typedef paletteColor_t Pixel_t;
 
 static inline void* fox_realloc(void* ptr, size_t size) { return realloc(ptr, size); }
 static inline void* fox_malloc(size_t size) { return malloc(size); }
 static inline void fox_free(void* ptr) { free(ptr); }
 
-static int fox_fgets(char *out, int maxLen, FILE *file) {
-    if (fgets(out, maxLen, file) == NULL) return 0;
+FileType* fox_fopen(cnfs_files id) {
+    FileType* f = fox_malloc(sizeof(FileType));
+    if (!f) return NULL;
 
-    int len = strlen(out);
-    if (len > 0 && out[len-1] == '\n') { out[len-1] = '\0'; }
+    f->pos  = 0;
+    f->data = cnfsReadFile(id, &f->size, false);
+    if (!f->data) { fox_free(f); return NULL; }
+    return f;
+}
 
-    return len;
+char* fox_fgets(char* buf, int n, FileType* f) {
+    if (f->pos >= f->size) return NULL;
+
+    int i = 0;
+    while (i < n - 1 && f->pos < f->size) {
+        char c = (char)f->data[f->pos++];
+        buf[i++] = c;
+        if (c == '\n') break;
+    }
+
+    buf[i] = '\0';
+    return buf;
+}
+
+void fox_rewind(FileType* f) { f->pos = 0; }
+
+void fox_fclose(FileType* f) {
+    if (!f) return;
+    free(f->data);
+    fox_free(f);
 }
 
 #endif

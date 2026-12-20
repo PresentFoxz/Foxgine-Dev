@@ -17,10 +17,6 @@ import bmesh
 import numpy as np
 from bpy.props import BoolProperty, FloatProperty, IntProperty
 
-
-# =============================================================================
-# Core algorithms (pure Python / numpy, no Blender calls)
-# =============================================================================
 def decimate(V, F, target, boundary_weight=50.0, flip_threshold=0.0):
     """
     Quadric-error edge collapse down to `target` triangles.
@@ -239,10 +235,6 @@ def split_budget(tri_counts, total, minimum=4):
         out[np.argmax(share - out)] += 1
     return [int(x) for x in out]
 
-
-# =============================================================================
-# Blender glue
-# =============================================================================
 def mesh_to_arrays(obj):
     """Welded, triangulated copy of an object's mesh as numpy arrays (local space)."""
     bm = bmesh.new()

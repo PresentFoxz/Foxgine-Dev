@@ -214,7 +214,7 @@ static int update(void* userdata) {
     }
 
     // add_obj_scene(objList[0].pos, objList[0].distMod, cam, 0);
-    draw_tris(cam, objList, entList, player, animModels);
+    draw_scene(cam, objList, entList, player, animModels);
 
     lastChunk = currChunk;
     

@@ -90,7 +90,7 @@ static void run_game() {
         computeMatrixModel(&map, (Vec3f){0, 0, 0}, (Vec3f){1.0f, 1.0f, 1.0f});
         if (check_renderable(&map, &cam, (Vec3f){0, 0, 0})) { add_mesh_scene(map, (Vec3f){0, 0, 0}, cam, true); }
 
-        draw_tris(cam, objList, entList, player, animSprites, animModels, modelObjects);
+        draw_scene(cam, objList, entList, player, animSprites, animModels, modelObjects);
 
         if (inputs.jump) {
             cam.pos = (Vec3f){0.0f, 0.0f, -2.0f};
@@ -130,7 +130,7 @@ static void run_game() {
     move_player(&player, inputs, cam, deltaTime);
     runAnimation(&player, animModels[player.object.modelID], deltaTime);
 
-    Vec3f newCamPos = player.object.pos;  newCamPos.y += 2;
+    Vec3f newCamPos = player.object.pos;  newCamPos.y += 3;
     move_cam_to(&cam, newCamPos);
     // move_camera(&cam, inputs, deltaTime);
 
@@ -140,7 +140,7 @@ static void run_game() {
     computeCamData(&cam);
     camera_update_frustum(&cam, ASPECT_RATIO);
 
-    draw_tris(cam, objList, entList, player, animSprites, animModels, modelObjects);
+    draw_scene(cam, objList, entList, player, animSprites, animModels, modelObjects);
 }
 
 static void init() {
@@ -175,7 +175,7 @@ static void init() {
     // objList[0] = (Objects_t){.pos = (Vec3f){0, 0, 0}, .rot = (Vec3f){0, 0, 0}, .size = (Vec3f){1, 1, 1}, .modelID = 0, .distMod = 50.0f};
 
     load_mesh(&map, "mesh/Castle.fox");
-    load_mesh(&modelObjects[0], "mesh/Synth.fox");
+    load_mesh(&modelObjects[0], "mesh/Lennox.fox");
     load_modelAnimation(&animModels[0], "mesh/lennox/lennox.vul");
     add_objCount(objMax + entMax + 1);
 

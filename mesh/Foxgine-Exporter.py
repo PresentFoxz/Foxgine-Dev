@@ -1,7 +1,7 @@
 bl_info = {
     "name": "Custom Foxgine Mesh Exporter",
     "author": "PresentFox",
-    "version": (1, 4, 0),
+    "version": (1, 5, 0),
     "blender": (3, 6, 0),
     "location": "3D View > Sidebar > Foxgine; File > Export > Foxgine Mesh (.fox)",
     "description": "Color selected faces and export triangles with RGBA and culling",
@@ -10,8 +10,10 @@ bl_info = {
 
 import bpy
 import bmesh
+import colorsys
 import os
-from bpy.props import BoolProperty, FloatVectorProperty, StringProperty, IntProperty
+import random
+from bpy.props import BoolProperty, FloatProperty, FloatVectorProperty, StringProperty, IntProperty
 from bpy_extras.io_utils import ExportHelper
 
 COLOR_NAME = "FoxgineFaceColor"
@@ -43,6 +45,17 @@ def get_cull_layer(bm, create=False):
     if layer is None and create: layer = bm.faces.layers.int.new(CULL_NAME)
 
     return layer
+
+def vary_color(rgba, amount, rng):
+    """Return a slightly modified copy of rgba. Alpha is left untouched.
+    amount 0..1: hue shifts up to +-0.1*amount, saturation and value up to +-amount."""
+    r, g, b, a = rgba
+    h, s, v = colorsys.rgb_to_hsv(r, g, b)
+    h = (h + rng.uniform(-1.0, 1.0) * amount * 0.1) % 1.0
+    s = max(0.0, min(1.0, s + rng.uniform(-1.0, 1.0) * amount * s))
+    v = max(0.0, min(1.0, v + rng.uniform(-1.0, 1.0) * amount * v))
+    r, g, b = colorsys.hsv_to_rgb(h, s, v)
+    return (r, g, b, a)
 
 class FOXGINE_OT_apply_face(bpy.types.Operator):
     bl_idname = "foxgine.apply_face"
@@ -80,6 +93,48 @@ class FOXGINE_OT_apply_face(bpy.types.Operator):
 
         bmesh.update_edit_mesh(obj.data, loop_triangles=True, destructive=False)
         self.report({'INFO'}, f"Updated {len(indices)} face(s)")
+        return {'FINISHED'}
+
+class FOXGINE_OT_apply_face_varied(bpy.types.Operator):
+    bl_idname = "foxgine.apply_face_varied"
+    bl_label = "Apply Varied to Selected Faces"
+    bl_description = "Give each selected face a slightly different shade of the chosen color for texture"
+    bl_options = {'REGISTER', 'UNDO'}
+
+    @classmethod
+    def poll(cls, context): return context.edit_object is not None and context.edit_object.type == 'MESH'
+
+    def execute(self, context):
+        obj = context.edit_object
+        bm = edit_bmesh(context)
+        indices = selected_face_indices(bm)
+
+        if not indices:
+            self.report({'WARNING'}, "Select at least one face in Edit Mode")
+            return {'CANCELLED'}
+
+        get_color_layer(bm, create=True)
+        get_cull_layer(bm, create=True)
+
+        bm = edit_bmesh(context)
+        bm.faces.ensure_lookup_table()
+
+        color_layer = get_color_layer(bm)
+        cull_layer = get_cull_layer(bm)
+        base = tuple(context.scene.foxgine_face_color)
+        amount = context.scene.foxgine_color_variation
+        cull = int(context.scene.foxgine_backface_culling)
+        rng = random.Random()
+
+        for index in indices:
+            face = bm.faces[index]
+            rgba = vary_color(base, amount, rng)
+            for loop in face.loops: loop[color_layer] = rgba
+
+            face[cull_layer] = cull
+
+        bmesh.update_edit_mesh(obj.data, loop_triangles=True, destructive=False)
+        self.report({'INFO'}, f"Applied varied color to {len(indices)} face(s)")
         return {'FINISHED'}
 
 class FOXGINE_OT_pick_face(bpy.types.Operator):
@@ -163,8 +218,13 @@ class FOXGINE_PT_face_colors(bpy.types.Panel):
         col.operator("foxgine.apply_face", icon='BRUSH_DATA')
 
         layout.separator()
+        layout.prop(context.scene, "foxgine_color_variation", slider=True)
+        layout.operator("foxgine.apply_face_varied", icon='MOD_NOISE')
+
+        layout.separator()
         layout.operator("foxgine.show_colors", text="Show Foxgine Colors", icon='SHADING_SOLID')
         layout.label(text="Faces with 4+ sides export as triangles")
+        layout.label(text="Varied color is per face (triangulate for per-triangle)")
 
 class EXPORT_OT_custom_mesh(bpy.types.Operator, ExportHelper):
     bl_idname = "export_scene.custom_triangle_mesh"
@@ -459,6 +519,7 @@ def export_menu(self, context): self.layout.operator(EXPORT_OT_custom_mesh.bl_id
 
 CLASSES = (
     FOXGINE_OT_apply_face,
+    FOXGINE_OT_apply_face_varied,
     FOXGINE_OT_pick_face,
     FOXGINE_OT_show_colors,
     FOXGINE_PT_face_colors,
@@ -470,6 +531,10 @@ def register():
         name="Face RGBA", subtype='COLOR', size=4,
         min=0.0, max=1.0, default=(1.0, 1.0, 1.0, 1.0),
         description="Color assigned to all selected faces",
+    )
+    bpy.types.Scene.foxgine_color_variation = FloatProperty(
+        name="Variation", min=0.0, max=1.0, default=0.1,
+        description="How far each face's color may drift from the chosen color (hue, saturation and brightness)",
     )
     bpy.types.Scene.foxgine_backface_culling = BoolProperty(
         name="Backface Culling", default=False,
@@ -484,6 +549,7 @@ def unregister():
     for cls in reversed(CLASSES): bpy.utils.unregister_class(cls)
 
     del bpy.types.Scene.foxgine_face_color
+    del bpy.types.Scene.foxgine_color_variation
     del bpy.types.Scene.foxgine_backface_culling
 
 if __name__ == '__main__': register()

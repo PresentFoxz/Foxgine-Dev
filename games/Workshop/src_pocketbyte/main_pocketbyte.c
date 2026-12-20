@@ -102,7 +102,7 @@ static void run_game() {
         add_obj_scene(player.object.pos, player.object.distMod, cam, 0, PLAYER);
     }
 
-    draw_tris(cam, objList, entList, player, animModels);
+    draw_scene(cam, objList, entList, player, animModels);
 }
 
 void app_main(void) {

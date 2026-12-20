@@ -115,5 +115,5 @@ static void mainFunction(int64_t elapsedUs) {
     if (check_renderable(&map, cam, (Vec3f){0, 0, 0})) { add_mesh_scene(map, (Vec3f){0, 0, 0}, cam, false); }
     if (check_renderable(&animModels[objList[0].modelID].ModelAnimations[objList[0].currentAnim][objList[0].currentFrame].ModelFrame, cam, (Vec3f){0, 0, 0})) { add_obj_scene(objList[0].pos, objList[0].distMod, cam, 0); }
 
-    draw_tris(cam, objList, animModels);
+    draw_scene(cam, objList, animModels);
 }

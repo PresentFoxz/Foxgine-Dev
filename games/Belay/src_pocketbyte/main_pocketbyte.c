@@ -92,7 +92,7 @@ static void run_game() {
         computeMatrixModel(&map, (Vec3f){0, 0, 0}, (Vec3f){1.0f, 1.0f, 1.0f});
         if (check_renderable(&map, cam, (Vec3f){0, 0, 0})) { add_mesh_scene(map, (Vec3f){0, 0, 0}, cam, true); }
 
-        draw_tris(cam, objList, entList, player, animSprites, animModels);
+        draw_scene(cam, objList, entList, player, animSprites, animModels);
 
         if (pb_gamepad_button_held(PB_A)) {
             cam.pos = (Vec3f){0.0f, 0.0f, -2.0f};
@@ -131,7 +131,7 @@ static void run_game() {
         add_obj_scene(player.object.pos, player.object.distMod, cam, 0, PLAYER);
     }
 
-    draw_tris(cam, objList, entList, player, animSprites, animModels);
+    draw_scene(cam, objList, entList, player, animSprites, animModels);
 }
 
 void app_main(void) {

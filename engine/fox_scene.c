@@ -246,7 +246,7 @@ void add_mesh_obj(Mesh model, Vec3f pos, Vec3f rot, Vec3f size, Camera_t cam, bo
     fox_free(newDist);
 }
 
-void draw_tris(Camera_t cam, Objects_t *objects, Entity_t *entities, Entity_t player, SpriteAnimList_t *AnimSprites, MeshAnimations *allAnims, Mesh *models) {
+void draw_scene(Camera_t cam, Objects_t *objects, Entity_t *entities, Entity_t player, SpriteAnimList_t *AnimSprites, MeshAnimations *allAnims, Mesh *models) {
     if (fullMesh.tris == NULL || triDist == NULL) return;
 
     // if (triDistAmt > 1) quickSortIndices(triDist, 0, triDistAmt - 1);

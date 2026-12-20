@@ -85,7 +85,7 @@ static int init() {
     // objList[0] = (Objects_t){.pos = (Vec3f){0, 0, 0}, .rot = (Vec3f){0, 0, 0}, .size = (Vec3f){1, 1, 1}, .modelID = 0, .distMod = 50.0f};
 
     load_mesh(&map, "mesh/Castle.fox");
-    load_mesh(&modelObjects[0], "mesh/Synth.fox");
+    load_mesh(&modelObjects[0], "mesh/Lennox.fox");
     load_modelAnimation(&animModels[0], "mesh/lennox/lennox.vul");
     add_objCount(objMax + entMax + 1);
 
@@ -143,7 +143,7 @@ static void run_game() {
         computeMatrixModel(&map, (Vec3f){0, 0, 0}, (Vec3f){1.0f, 1.0f, 1.0f});
         if (check_renderable(&map, &cam, (Vec3f){0, 0, 0})) { add_mesh_scene(map, (Vec3f){0, 0, 0}, cam, true); }
 
-        draw_tris(cam, objList, entList, player, animSprites, animModels, modelObjects);
+        draw_scene(cam, objList, entList, player, animSprites, animModels, modelObjects);
         scale_buffer();
 
         pd->graphics->fillRect(0, 0, 20, 20, kColorWhite);
@@ -195,7 +195,7 @@ static void run_game() {
     computeCamData(&cam);
     camera_update_frustum(&cam, ASPECT_RATIO);
 
-    draw_tris(cam, objList, entList, player, animSprites, animModels, modelObjects);
+    draw_scene(cam, objList, entList, player, animSprites, animModels, modelObjects);
 }
 
 bool firstRun = true;

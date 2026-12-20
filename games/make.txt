@@ -1,0 +1,4 @@
+cd "/c/Users/vcapr/Downloads/GameDev/Foxgine-Dev/games/"
+make pc run
+make playdate pd_sim pd_dev
+make pocketbyte
