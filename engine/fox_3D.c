@@ -19,6 +19,26 @@ Vec2i vert_to_screen(Vec3f v, float focal, float nearPlane) {
     return out;
 }
 
+void draw_line(Vec2i start, Vec2i end, uint32_t color) {
+    int dx = abs(end.x - start.x);
+    int dy = abs(end.y - start.y);
+    int sx = (start.x < end.x) ? 1 : -1;
+    int sy = (start.y < end.y) ? 1 : -1;
+    int err = dx - dy;
+
+    while (true) {
+        if (start.x >= 0 && start.x < SCREEN_W && start.y >= 0 && start.y < SCREEN_H) {
+            mainBuffer[start.y * SCREEN_W + start.x] = color;
+        }
+
+        if (start.x == end.x && start.y == end.y) break;
+
+        int err2 = err * 2;
+        if (err2 > -dy) { err -= dy; start.x += sx; }
+        if (err2 < dx) { err += dx; start.y += sy; }
+    }
+}
+
 float dot(float x, float y, float z, float mx, float my, float mz) { return x * mx + y * my + z * mz; }
 
 void rotateVertex(Vec3f v, Mat3x3 *m, Vec3f* out) {

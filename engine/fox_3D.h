@@ -19,5 +19,6 @@ void computeRotMatrix(Mat3x3 *out, float angleX, float angleY, float angleZ);
 void computeCamMatrix(Mat3x3 *out, float x, float y, float z);
 float dot24_16(float x, float y, float z, float mx, float my, float mz);
 Vec3f lerpVertex(Vec3f a, Vec3f b, float t);
+void draw_line(Vec2i start, Vec2i end, uint32_t color);
 
 #endif

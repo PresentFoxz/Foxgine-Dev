@@ -5,6 +5,7 @@
 #include "fox_draw.h"
 
 #include "objects/entities.h"
+#include "grid.h"
 
 #define FPS 60
 #define FRAME_TIME (1000 / FPS)
@@ -117,6 +118,7 @@ static void run_game() {
     computeCamData(&cam);
     camera_update_frustum(&cam, ASPECT_RATIO);
 
+    draw_grid(cam, 1, 150);
     draw_scene(cam, objList, entList, player, animSprites, animModels, modelObjects);
 }
 
