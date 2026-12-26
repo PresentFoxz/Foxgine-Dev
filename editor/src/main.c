@@ -39,14 +39,15 @@ int spriteMax = 0;
 int objMax = 0;
 int entMax = 0;
 
-const int WINDOW_W = 1920;
-const int WINDOW_H = 1080;
+const int SCREEN_DIV = 2;
+const int WINDOW_W = 1920 / SCREEN_DIV;
+const int WINDOW_H = 1080 / SCREEN_DIV;
 Vec2i *OFFSETS;
 
-const int MAIN_SCREEN_W = 1280;
-const int MAIN_SCREEN_H = 800;
-const int SCREEN_W = (MAIN_SCREEN_W / 2);
-const int SCREEN_H = (MAIN_SCREEN_H / 2);
+const int MAIN_SCREEN_W = 1280 / SCREEN_DIV;
+const int MAIN_SCREEN_H = 800 / SCREEN_DIV;
+const int SCREEN_W = (MAIN_SCREEN_W / 1);
+const int SCREEN_H = (MAIN_SCREEN_H / 1);
 const float ASPECT_RATIO = MAIN_SCREEN_W / MAIN_SCREEN_H;
 
 float *zBuffer = NULL;
@@ -124,7 +125,7 @@ static void run_game() {
 
 static void create_offsets() {
     OFFSETS = fox_malloc(sizeof(Vec2i) * 1);
-    OFFSETS[0] = (Vec2i){500, 30};
+    OFFSETS[0] = (Vec2i){500 / SCREEN_DIV, 30 / SCREEN_DIV};
 }
 
 static void init() {
