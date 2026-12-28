@@ -88,8 +88,7 @@ void renderTriangle(Triangle_t tri3D, const Camera_t *cam) {
         }
         if (OOB) continue;
 
-        draw_tri_z((TriRend_t){ .p0 = triSpace[0], .p1 = triSpace[1], .p2 = triSpace[2] },
-                   tmp[0].z, tmp[1].z, tmp[2].z, col);
+        draw_tri_z((TriRend_t){ .p0 = triSpace[0], .p1 = triSpace[1], .p2 = triSpace[2] }, tmp[0].z, tmp[1].z, tmp[2].z, col);
     }
 }
 

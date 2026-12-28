@@ -131,7 +131,7 @@ static inline void draw_strip_z(int xLeft, int xRight, int y, Pixel_t col, Vec2i
     float *zDst = &zBuffer[index];
 
     for (int x = xLeft; x <= xRight; x++) {
-        if (z < *zDst) {
+        if (z > *zDst) {
             *zDst = z;
 
             #ifdef PLAYDATE_SDK
@@ -167,7 +167,38 @@ static inline bool barycentricZ(Vec2i a, Vec2i b, Vec2i c, float z0, float z1, f
     return true;
 }
 
+void outline_z(Pixel_t col, int t, float threshold) {
+    if (t <= 0) return;
+
+    const int w = SCREEN_W, h = SCREEN_H;
+    const bool lace = canInterlace;
+    const int ty = lace ? (t + 1) & ~1 : t;
+    const int step = lace ? 2 : 1;
+    const int rowOff = ty * w;
+    const float k = 2.0f - threshold;
+
+    for (int y = ty + (lace ? interlace : 0); y < h - ty; y += step) {
+        Pixel_t *restrict row = &mainBuffer[y * w];
+        const float *restrict z = &zBuffer[y * w];
+        const float *restrict up = z - rowOff;
+        const float *restrict down = z + rowOff;
+
+        for (int x = t; x < w - t; x++) {
+            const float c = z[x];
+            if (c <= 0.0f) continue;   // background
+
+            const float ck = c * k;
+            if (ck > z[x - t] + z[x + t] || ck > up[x] + down[x])
+                row[x] = col;
+        }
+    }
+}
+
 void draw_tri_z(TriRend_t tri, float z1, float z2, float z3, Pixel_t col) {
+    z1 = 1.0f / z1;
+    z2 = 1.0f / z2;
+    z3 = 1.0f / z3;
+
     Vec2i v0 = tri.p0;
     Vec2i v1 = tri.p1;
     Vec2i v2 = tri.p2;

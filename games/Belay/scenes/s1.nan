@@ -1,0 +1,9 @@
+.dats
+cam| scenes/dats/cam.dat
+player| scenes/dats/player.dat
+entList| scenes/dats/entity.dat
+
+.models
+map| mesh/Castle.fox
+modelObjects| mesh/Lennox.fox
+animModels| mesh/lennox/lennox.vul

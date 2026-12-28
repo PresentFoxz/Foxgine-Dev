@@ -15,19 +15,19 @@ Pixel_t *mainBuffer;
 Pixel_t *screenBuffer;
 int interlace = 0;
 int interlaceAmt = 1;
-bool canInterlace = true;
+bool canInterlace = false;
 
 Mesh map;
-Mesh *modelObjects;
-MeshAnimations *animModels;
-SpriteAnimList_t *animSprites;
-Objects_t *objList;
-Entity_t *entList;
-int modelObjMax = 1;
-int modelMax = 1;
+Mesh *modelObjects = NULL;
+MeshAnimations *animModels = NULL;
+SpriteAnimList_t *animSprites = NULL;
+Objects_t *objList = NULL;
+Entity_t *entList = NULL;
+int modelObjMax = 0;
+int modelMax = 0;
 int spriteMax = 0;
 int objMax = 0;
-int entMax = 1;
+int entMax = 0;
 
 static int update(void* userdata);
 
@@ -39,6 +39,11 @@ const float ASPECT_RATIO = MAIN_SCREEN_W / MAIN_SCREEN_H;
 
 float *zBuffer = NULL;
 
+static PDMenuItem *interlaceItem;
+static const char *interlaceOptions[] = { "Off", "On" };
+
+static void interlaceMenuCallback(void *userdata) { canInterlace = pd->system->getMenuItemValue(interlaceItem); }
+
 #ifdef _WINDLL
 __declspec(dllexport)
 #endif
@@ -48,50 +53,24 @@ int eventHandler(PlaydateAPI* playdate, PDSystemEvent event, uint32_t arg) {
 
 		pd->display->setRefreshRate(FPS);
 		pd->system->setUpdateCallback(update, NULL);
+
+        interlaceItem = pd->system->addOptionsMenuItem("Interlace", interlaceOptions, 2, interlaceMenuCallback, NULL);
+        pd->system->setMenuItemValue(interlaceItem, canInterlace ? 1 : 0);
 	}
 
 	return 0;
 }
+
 
 static int init() {
     // screenBuffer = fox_malloc(MAIN_SCREEN_W * MAIN_SCREEN_H * sizeof(Pixel_t));
     mainBuffer      = fox_malloc(SCREEN_W * SCREEN_H * sizeof(Pixel_t));
     zBuffer         = fox_malloc(SCREEN_W * SCREEN_H * sizeof(float));
 
-    modelObjects = fox_malloc(sizeof(Mesh) * modelObjMax);
-    animModels   = fox_malloc(sizeof(MeshAnimations) * modelMax);
-    animSprites  = fox_malloc(sizeof(SpriteAnimList_t) * spriteMax);
-    objList      = fox_malloc(sizeof(Objects_t) * objMax);
-    entList      = fox_malloc(sizeof(Entity_t) * entMax);
-
-    cam = (Camera_t){
-        .pos = (Vec3f){0.0f, 0.0f, -2.0f}, .rot = (Vec3f){0.0f, 0.0f, 0.0f},
-        .fov = DEG2RAD(90.0f), .nearPlane = 0.001f, .farPlane = 1000.0f,
-        .aspect = ASPECT_RATIO
-    };
-
-    player = (Entity_t){
-        .coyote = 0, .grounded = 0, .radius = 0.8, .height = 1.8,
-        .gravity = -5.8, .maxGrav = -20.36, .airFriction = 0, .airSpeed = 0, .friction = 0.95, .jumpPower = 0, .speed = 25.32,
-        .object = (Objects_t){.pos = (Vec3f){0, 10, 0}, .rot = (Vec3f){0, 0, 0}, .size = (Vec3f){1, 1, 1}, .velocity = (Vec3f){0, 0, 0}, .modelID = 0, .distMod = 0.0f, .isSprite = false, .isAnimated = true}
-    };
-
-    entList[0] = (Entity_t){
-        .coyote = 0, .grounded = 0, .radius = 1.8, .height = 4.8,
-        .gravity = -5.8, .maxGrav = -20.36, .airFriction = 0, .airSpeed = 0, .friction = 0.95, .jumpPower = 0, .speed = 25.32,
-        .object = (Objects_t){.pos = (Vec3f){0, 1, 0}, .rot = (Vec3f){0, 0, 0}, .size = (Vec3f){1, 1, 1}, .velocity = (Vec3f){0, 0, 0}, .modelID = 0, .distMod = 0.0f, .isSprite = false, .isAnimated = false}
-    };
-
-    // objList[0] = (Objects_t){.pos = (Vec3f){0, 0, 0}, .rot = (Vec3f){0, 0, 0}, .size = (Vec3f){1, 1, 1}, .modelID = 0, .distMod = 50.0f};
-
-    load_mesh(&map, "mesh/Castle.fox");
-    load_mesh(&modelObjects[0], "mesh/Lennox.fox");
-    load_modelAnimation(&animModels[0], "mesh/lennox/lennox.vul");
-    add_objCount(objMax + entMax + 1);
+    load_scene("assets/scene.bel", &map, &modelObjects, &animModels, &animSprites, &objList, &entList, &player, &cam, &modelObjMax, &modelMax, &spriteMax, &objMax, &entMax, ASPECT_RATIO);
 
     resetCollisionSurface();
-
-    setupMapCollision(map, (Vec2f){0, 0});
+    if (map.triCount > 0) setupMapCollision(map, (Vec2f){0, 0});
     return 0;
 }
 
@@ -125,7 +104,7 @@ static void scale_buffer() {
 bool title = true;
 static void run_game() {
     interlace ^= 1;
-    clear_buf(0, cam.farPlane);
+    clear_buf(0, 0.0f);
 
     float deltaTime = pd->system->getElapsedTime();
     pd->system->resetElapsedTime();
@@ -196,6 +175,7 @@ static void run_game() {
     camera_update_frustum(&cam, ASPECT_RATIO);
 
     draw_scene(cam, objList, entList, player, animSprites, animModels, modelObjects);
+    outline_z(color_to_pixel((Color_t){25, 10, 55, 255}), 2, 0.1f);
 }
 
 bool firstRun = true;
